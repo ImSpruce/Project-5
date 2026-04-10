@@ -23,6 +23,7 @@ enum current_interface {
 };
 
 volatile current_interface display_state = value_display;
+volatile bool lcd_needs_clear = false;
 
 int poti_input;
 int temperature_thresh = 42;
@@ -36,18 +37,23 @@ DHT dht(DHTPIN, DHTTYPE);
 
 
 void changeThreshold_T(){
-  lcd.clear();
   display_state = change_temperature_threshold;
+  lcd_needs_clear = true;
   Serial.print("Taster 1 Pressed -> Change Temperature Threshold");
 }
 
 void showInfo(){
-  lcd.clear();
   display_state = value_display;
+  lcd_needs_clear = true;
   Serial.print("Taster 2 Pressed -> Show Info");
 }
 
 void drawUI(){
+  if(lcd_needs_clear){
+    lcd.clear();
+    lcd_needs_clear = false;
+  }
+  
   switch(display_state){
 
     case value_display:
@@ -72,6 +78,7 @@ void drawUI(){
             lcd.print(" ");
         }
         lcd.print(temperature_thresh);
+        lcd.print(" "); lcd.write(223); lcd.print("C");
         lcd.setCursor(0,1);
         progress = map(analogRead(POTI), 0, 1023, 16, 0);
         for(int i = progress; i <= 16; i++){
@@ -134,7 +141,7 @@ void loop() {
   drawUI();
 
    
-  delay(500); // DHT11 max. 0.5 Hz => 2000 ms
+  delay(50); // DHT11 max. 0.5 Hz => 2000 ms
 }
 
 
