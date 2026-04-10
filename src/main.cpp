@@ -18,15 +18,18 @@ void drawUI();
 
 enum current_interface {
   value_display = 0,
-  change_temperature_threshold = 1  
+  change_temperature_threshold = 1,
+  change_humidity_threshold = 2
 };
 
 volatile current_interface display_state = value_display;
 
 int poti_input;
 int temperature_thresh = 42;
+int humidity_thresh = 42;
 float h;
 float t;
+int progress;
  
 LiquidCrystal_I2C lcd(0x27, 16, 2);
 DHT dht(DHTPIN, DHTTYPE);
@@ -35,48 +38,71 @@ DHT dht(DHTPIN, DHTTYPE);
 void changeThreshold_T(){
   lcd.clear();
   display_state = change_temperature_threshold;
-  Serial.print("Taster1");
+  Serial.print("Taster 1 Pressed -> Change Temperature Threshold");
 }
 
 void showInfo(){
   lcd.clear();
   display_state = value_display;
-  Serial.print("Taster2");
+  Serial.print("Taster 2 Pressed -> Show Info");
 }
 
 void drawUI(){
-
   switch(display_state){
 
     case value_display:
-    Serial.print("H: "); Serial.print(h); Serial.print(" % T: "); Serial.print(t); Serial.println(" °C TEST");
+        Serial.print("Humidity: "); Serial.print(h); Serial.print(" % | Temperature: "); Serial.print(t); Serial.println(" °C");
 
-    lcd.setCursor(0, 0);
-    lcd.print("T: "); lcd.print(t); lcd.print("C"); // erste Zeile
-    lcd.setCursor(0, 1);
-    lcd.print("H: "); lcd.print(h); lcd.print("%");
-    break;
+        lcd.setCursor(0, 0);
+        lcd.print("T: "); lcd.print(t); lcd.print(" "); lcd.write(223); lcd.print("C"); // erste Zeile (Bsp. "T: )
+        lcd.setCursor(0, 1);
+        lcd.print("H: "); lcd.print(h); lcd.print(" rH%");
+        break;
 
     case change_temperature_threshold:
-    lcd.setCursor(0,0);
-    temperature_thresh = map(analogRead(POTI), 0, 1023, 0, 50);
-    lcd.print("TH: ");
-    lcd.setCursor(4,0);
-    lcd.print("  "); 
-    lcd.setCursor(4,0);
-    if(temperature_thresh < 10){lcd.print(" ");}
-    lcd.print(temperature_thresh);
-    lcd.setCursor(0,1);
-    int progress = map(analogRead(POTI), 0, 1023, 16, 0);
-    for(int i = progress; i < 17; i++){
-      lcd.write(255);
-    }
-    lcd.print("                 ");
-    break;
+        lcd.setCursor(0,0);
+        temperature_thresh = map(analogRead(POTI), 0, 1023, 0, 50);
+
+        lcd.print("T-TH: ");
+        lcd.setCursor(5,0);
+        lcd.print("  "); 
+        lcd.setCursor(5,0);
+
+        if(temperature_thresh < 10){
+            lcd.print(" ");
+        }
+        lcd.print(temperature_thresh);
+        lcd.setCursor(0,1);
+        progress = map(analogRead(POTI), 0, 1023, 16, 0);
+        for(int i = progress; i <= 16; i++){
+            lcd.write(255);
+        }
+        lcd.print("                 ");
+        break;
+
+    case change_humidity_threshold:
+        lcd.setCursor(0,0);
+        humidity_thresh = map(analogRead(POTI), 0, 1023, 0, 50);
+
+        lcd.print("H-TH: ");
+        lcd.setCursor(4,0);
+        lcd.print("  "); 
+        lcd.setCursor(4,0);
+
+        if(humidity_thresh < 10){
+            lcd.print(" ");
+        }
+        lcd.print(humidity_thresh);
+        lcd.setCursor(0,1);
+        progress = map(analogRead(POTI), 0, 1023, 16, 0);
+        for(int i = progress; i <= 16; i++){
+            lcd.write(255);
+        }
+        lcd.print("                 ");
+        break;
   }
   
 }
-
 
 void setup() {
 
